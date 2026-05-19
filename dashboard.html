@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Skin 6x6 Dashboard</title>
+  <style>
+    :root {
+      --bg: #0a0f1e;
+      --panel: rgba(3, 16, 36, 0.92);
+      --border: rgba(0, 212, 255, 0.35);
+      --accent: #00d4ff;
+      --text: #d8eefc;
+      --muted: #7da3b8;
+      --success: #4efc8c;
+      --danger: #ff5050;
+      --cell-size: 50px;
+      --grid-gap: 3px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100vh;
+      width: 100vw;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 12px;
+      background: radial-gradient(circle at top, rgba(0,212,255,0.06), transparent 25%),
+                  linear-gradient(180deg, #0a0f1e 0%, #02050d 100%);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 8px;
+    }
+
+    .dashboard {
+      width: min(1400px, 100%);
+      height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 8px;
+      border: 1px solid rgba(0,212,255,0.16);
+      border-radius: 24px;
+      padding: 10px;
+      background: rgba(6, 10, 24, 0.95);
+      box-shadow: 0 0 80px rgba(0, 212, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 14px;
+      border: 1px solid rgba(0,212,255,0.18);
+      border-radius: 18px;
+      background: rgba(2, 6, 22, 0.84);
+      box-shadow: inset 0 0 18px rgba(0,212,255,0.08);
+    }
+
+    .header .title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .live-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #4efc8c;
+      box-shadow: 0 0 12px rgba(78,252,140,0.65);
+    }
+
+    .header .timestamp {
+      font-variant-numeric: tabular-nums;
+      color: #b8f5ff;
+      font-size: 0.83rem;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 150px 1fr 160px;
+      gap: 8px;
+      min-height: 0;
+      align-items: stretch;
+    }
+
+    .panel {
+      border: 1px solid rgba(0,212,255,0.18);
+      border-radius: 22px;
+      background: rgba(1, 9, 26, 0.88);
+      box-shadow: inset 0 0 18px rgba(0,212,255,0.06);
+      padding: 10px;
+      overflow: hidden;
+    }
+
+    .panel h2 {
+      margin: 0 0 8px;
+      font-size: 0.85rem;
+      letter-spacing: 0.04em;
+      color: #8de6ff;
+    }
+
+    .panel p,
+    .panel li,
+    .panel .stat-row {
+      margin: 0;
+      color: var(--text);
+    }
+
+    .panel-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 5px;
+      font-size: 0.8rem;
+      line-height: 1.4;
+    }
+
+    .panel-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: #bacfe0;
+    }
+
+    .panel-list li span:first-child {
+      color: var(--muted);
+    }
+
+    .panel-list li span:last-child {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: #e3f9ff;
+    }
+
+    .stats {
+      display: grid;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 0.82rem;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 16px;
+      background: rgba(0, 212, 255, 0.05);
+      border: 1px solid rgba(0,212,255,0.12);
+    }
+
+    .stat-row span:last-child {
+      font-weight: 700;
+    }
+
+    .connection-status {
+      margin-top: 8px;
+      padding: 8px;
+      border-radius: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(0,0,0,0.16);
+      border: 1px solid rgba(0,212,255,0.14);
+      color: var(--text);
+      font-size: 0.8rem;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      background: rgba(0,212,255,0.12);
+      color: #c7f8ff;
+    }
+
+    .status-pill.connected {
+      background: rgba(78,252,140,0.18);
+      color: #9dfdb0;
+    }
+
+    .grid-wrap {
+      padding: 6px;
+      border-radius: 18px;
+      background: rgba(7, 14, 33, 0.88);
+      border: 1px solid rgba(0,212,255,0.2);
+      box-shadow: inset 0 0 20px rgba(0,212,255,0.08);
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 6px;
+      min-height: 0;
+    }
+
+    .grid-header {
+      color: #a8d8ff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0 8px;
+    }
+
+    .grid-board {
+      display: grid;
+      grid-template-columns: 24px repeat(6, 50px);
+      grid-template-rows: 18px repeat(6, 50px);
+      gap: 3px;
+      padding: 2px;
+      justify-content: center;
+      align-content: start;
+      overflow: hidden;
+    }
+
+    .grid-board .label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.68rem;
+      color: #7fcdf3;
+      font-weight: 700;
+      background: rgba(0, 212, 255, 0.05);
+      border-radius: 10px;
+      border: 1px solid rgba(0,212,255,0.16);
+      min-height: 20px;
+    }
+
+    .grid-board .label.corner {
+      background: transparent;
+    }
+
+    .cell {
+      min-width: 50px;
+      min-height: 50px;
+      display: grid;
+      place-items: center;
+      border-radius: 16px;
+      border: 1px solid #00d4ff;
+      background: #0a0f2e;
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 800;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+      overflow: hidden;
+    }
+
+    .cell.active {
+      transform: translateY(-1px);
+      box-shadow: 0 0 18px rgba(0,212,255,0.24);
+    }
+
+    .cell.glow {
+      animation: pulse 1.3s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { box-shadow: 0 0 16px rgba(255, 0, 0, 0.4); }
+      to { box-shadow: 0 0 26px rgba(255, 0, 0, 0.9); }
+    }
+
+    .scale-block {
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(0,212,255,0.14);
+      background: rgba(0,0,0,0.16);
+      font-size: 0.75rem;
+      color: #c7f8ff;
+      line-height: 1.7;
+    }
+
+    .scale-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .scale-color {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .chart-panel {
+      display: grid;
+      gap: 6px;
+      padding: 10px;
+      border-radius: 22px;
+      border: 1px solid rgba(0,212,255,0.18);
+      background: rgba(1, 10, 25, 0.88);
+      box-shadow: inset 0 0 16px rgba(0,212,255,0.06);
+    }
+
+    .chart-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #9ae6ff;
+      font-size: 0.8rem;
+    }
+
+    .chart-canvas-wrap {
+      width: 100%;
+      height: 70px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(3,20,44,0.88), rgba(0,0,0,0.65));
+      border: 1px solid rgba(0,212,255,0.16);
+      overflow: hidden;
+    }
+
+    #historyChart {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .button-bar {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: nowrap;
+      padding: 10px 4px 4px;
+    }
+
+    .button-bar button {
+      flex: 1 1 0;
+      min-height: 36px;
+      border: none;
+      border-radius: 16px;
+      color: #ffffff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .button-bar button:hover {
+      transform: translateY(-1px);
+      opacity: 0.96;
+    }
+
+    .btn-connect { background: #00d4ff; border: 1px solid #00b8e0; color: #041c2f; }
+    .btn-simulate { background: #26c56b; border: 1px solid #1da859; }
+    .btn-scan { background: #3b8cff; border: 1px solid #2e6fe3; }
+    .btn-csv { background: #ff9b2c; border: 1px solid #d87b12; }
+    .btn-reset {
+      background: #ff0000;
+      border: 1px solid #cc0000;
+      color: #ffffff;
+      font-weight: 800;
+      box-shadow: 0 0 14px rgba(255, 0, 0, 0.35);
+    }
+
+    .button-bar button.active {
+      box-shadow: 0 0 18px rgba(0,212,255,0.25);
+    }
+
+    .footer {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 0 6px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 1350px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+      .panel, .grid-wrap, .panel:nth-child(3) {
+        min-height: auto;
+      }
+      .button-bar {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <header class="header">
+      <div class="title"><span class="live-dot"></span> LIVE 6sens Smart Skin Dashboard</div>
+      <div class="timestamp">Timestamp: <span id="headerTimestamp">0 ms</span></div>
+    </header>
+
+    <section class="main-grid">
+      <section class="panel">
+        <h2>SENSOR CONFIG</h2>
+        <ul class="panel-list">
+          <li><span>Grid:</span><span>6×6</span></li>
+          <li><span>ADC:</span><span>0-1023</span></li>
+          <li><span>FPS:</span><span>50</span></li>
+          <li><span>Baud:</span><span>115200</span></li>
+          <li><span>Port:</span><span>COM5</span></li>
+          <li><span>Materials:</span><span>Ecoflex</span></li>
+          <li><span></span><span>Velostat</span></li>
+          <li><span></span><span>TPU</span></li>
+          <li><span></span><span>Neoprene</span></li>
+        </ul>
+        <div class="scale-block">
+          <div class="scale-row"><span>COLOR SCALE:</span></div>
+          <div class="scale-row"><span>0 =</span><span>#0a0f2e</span></div>
+          <div class="scale-row"><span>100 =</span><span>#00008b</span></div>
+          <div class="scale-row"><span>256 =</span><span>#008000</span></div>
+          <div class="scale-row"><span>512 =</span><span>#ff8c00</span></div>
+          <div class="scale-row"><span>768 =</span><span>#ff0000</span></div>
+          <div class="scale-row"><span>1023 =</span><span>red</span></div>
+        </div>
+      </section>
+
+      <section class="grid-wrap">
+          <div class="grid-header">6×6 HEATMAP GRID</div>
+        <div class="grid-board" id="heatmapGrid"></div>
+      </section>
+
+      <section class="panel">
+        <h2>LIVE STATS</h2>
+        <div class="stats">
+          <div class="stat-row"><span>Peak:</span><span id="statPeak">0 ADC</span></div>
+          <div class="stat-row"><span>Avg:</span><span id="statAvg">0 ADC</span></div>
+          <div class="stat-row"><span>Active:</span><span id="statActive">0</span></div>
+          <div class="stat-row"><span>Zone:</span><span id="statZone">R-/C-</span></div>
+          <div class="stat-row"><span>FPS:</span><span id="statFPS">50</span></div>
+          <div class="stat-row"><span>Time:</span><span id="statTime">0 ms</span></div>
+        </div>
+        <div class="connection-status">
+          <div>CONNECTION</div>
+          <div id="connectionPill" class="status-pill">⚪ Manual</div>
+        </div>
+      </section>
+    </section>
+
+    <section class="chart-panel">
+      <div class="chart-title">
+        <div>PRESSURE HISTORY CHART (last 50 frames)</div>
+        <div>Y-axis: 0-1023 ADC, X-axis: frame number</div>
+      </div>
+      <div class="chart-canvas-wrap">
+        <canvas id="historyChart"></canvas>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div class="button-bar">
+        <button id="connectBtn" class="btn-connect">Connect Serial</button>
+        <button id="csvBtn" class="btn-csv">Export CSV</button>
+        <button id="resetBtn" class="btn-reset">Reset</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const matrixSize = 6;
+    const maxHistory = 50;
+    const gridElement = document.getElementById('heatmapGrid');
+    const headerTimestamp = document.getElementById('headerTimestamp');
+    const statPeak = document.getElementById('statPeak');
+    const statAvg = document.getElementById('statAvg');
+    const statActive = document.getElementById('statActive');
+    const statZone = document.getElementById('statZone');
+    const statFPS = document.getElementById('statFPS');
+    const statTime = document.getElementById('statTime');
+    const connectionPill = document.getElementById('connectionPill');
+    const connectBtn = document.getElementById('connectBtn');
+    const csvBtn = document.getElementById('csvBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const chartCanvas = document.getElementById('historyChart');
+    const chartCtx = chartCanvas.getContext('2d');
+
+    let currentMatrix = Array.from({ length: matrixSize }, () => Array(matrixSize).fill(0));
+    let currentTimestamp = 0;
+    let historyPeak = [];
+    let chartNeedsUpdate = false;
+    let serialPort = null;
+    let portReader = null;
+    let serialConnected = false;
+    let latestSerialData = null;
+    let serialBuffer = '';
+    let currentMode = 'MANUAL';
+
+    function createGrid() {
+      gridElement.innerHTML = '';
+      for (let r = -1; r < matrixSize; r++) {
+        for (let c = -1; c < matrixSize; c++) {
+          const cell = document.createElement('div');
+          if (r === -1 && c === -1) {
+            cell.className = 'label corner';
+            cell.textContent = '';
+          } else if (r === -1) {
+            cell.className = 'label';
+            cell.textContent = c;
+          } else if (c === -1) {
+            cell.className = 'label';
+            cell.textContent = 'R' + r;
+          } else {
+            cell.className = 'cell';
+            cell.dataset.row = r;
+            cell.dataset.col = c;
+            cell.textContent = '';
+            cell.addEventListener('click', () => handleCellClick(r, c));
+          }
+          gridElement.appendChild(cell);
+        }
+      }
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function valueToColor(value) {
+      if (value > 768) return '#ff0000';
+      if (value > 512) return '#ff8c00';
+      if (value > 256) return '#008000';
+      if (value > 100) return '#00008b';
+      return '#0a0f2e';
+    }
+
+    function updateGrid() {
+      const cells = document.querySelectorAll('.cell');
+      let peak = 0;
+      let sum = 0;
+      let active = 0;
+      let peakRow = -1;
+      let peakCol = -1;
+
+      for (const cell of cells) {
+        const r = Number(cell.dataset.row);
+        const c = Number(cell.dataset.col);
+        const value = currentMatrix[r][c];
+        sum += value;
+
+        if (value > peak) {
+          peak = value;
+          peakRow = r;
+          peakCol = c;
+        }
+
+        if (value > 50) active += 1;
+
+        const color = valueToColor(value);
+        cell.style.background = color;
+        cell.textContent = '';
+        cell.classList.toggle('glow', value === 1023);
+        cell.classList.toggle('active', value === 1023);
+      }
+
+      const avgValue = matrixSize * matrixSize > 0 ? sum / (matrixSize * matrixSize) : 0;
+      const avg = avgValue ? avgValue.toFixed(1) : '0';
+      statPeak.textContent = `${peak} ADC`;
+      statAvg.textContent = `${avg} ADC`;
+      statActive.textContent = active;
+      statZone.textContent = peak > 0 ? `Row ${peakRow} / Col ${peakCol}` : 'R-/C-';
+      statTime.textContent = `${currentTimestamp} ms`;
+      headerTimestamp.textContent = `${currentTimestamp} ms`;
+
+      statFPS.textContent = '-';
+      if (chartNeedsUpdate) {
+        historyPeak.push(peak);
+        if (historyPeak.length > maxHistory) historyPeak.shift();
+        drawChart();
+        chartNeedsUpdate = false;
+      }
+    }
+
+    function drawChart() {
+      const width = chartCanvas.clientWidth * window.devicePixelRatio;
+      const height = chartCanvas.clientHeight * window.devicePixelRatio;
+      chartCanvas.width = width;
+      chartCanvas.height = height;
+      chartCtx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+      chartCtx.clearRect(0, 0, chartCanvas.clientWidth, chartCanvas.clientHeight);
+
+      const w = chartCanvas.clientWidth;
+      const h = chartCanvas.clientHeight;
+      chartCtx.fillStyle = 'rgba(0, 0, 0, 0.15)';
+      chartCtx.fillRect(0, 0, w, h);
+
+      chartCtx.strokeStyle = 'rgba(0, 212, 255, 0.18)';
+      chartCtx.lineWidth = 1;
+      chartCtx.beginPath();
+      for (let y = 0; y <= 4; y++) {
+        const yy = (h / 4) * y;
+        chartCtx.moveTo(0, yy);
+        chartCtx.lineTo(w, yy);
+      }
+      chartCtx.stroke();
+
+      const available = historyPeak.length;
+      if (available === 0) return;
+      chartCtx.beginPath();
+      chartCtx.strokeStyle = '#ff3344';
+      chartCtx.lineWidth = 2;
+      historyPeak.forEach((value, idx) => {
+        const x = (w / (maxHistory - 1)) * idx;
+        const y = h - (value / 1023) * h;
+        if (idx === 0) chartCtx.moveTo(x, y);
+        else chartCtx.lineTo(x, y);
+      });
+      chartCtx.stroke();
+
+      chartCtx.fillStyle = '#00f0ff';
+      historyPeak.forEach((value, idx) => {
+        const x = (w / (maxHistory - 1)) * idx;
+        const y = h - (value / 1023) * h;
+        chartCtx.beginPath();
+        chartCtx.arc(x, y, 3, 0, Math.PI * 2);
+        chartCtx.fill();
+      });
+    }
+
+    function handleCellClick(row, col) {
+      if (serialConnected) return;
+      currentMatrix = Array.from({ length: matrixSize }, () => Array(matrixSize).fill(0));
+      currentMatrix[row][col] = 1023;
+      currentTimestamp = Date.now();
+      chartNeedsUpdate = true;
+      updateGrid();
+    }
+
+    function setConnectionState(connected) {
+      serialConnected = connected;
+      currentMode = connected ? 'SERIAL' : 'MANUAL';
+      connectionPill.textContent = connected ? '🟢 Connected' : '⚪ Manual';
+      connectionPill.classList.toggle('connected', connected);
+      connectBtn.textContent = connected ? 'Disconnect Serial' : 'Connect Serial';
+    }
+
+    async function connectSerial() {
+      if (serialConnected) {
+        await disconnectSerial();
+        return;
+      }
+      if (!navigator.serial) {
+        alert('Web Serial API is not available in this browser.');
+        return;
+      }
+      try {
+        const port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+        serialPort = port;
+        setConnectionState(true);
+        startReadLoop();
+      } catch (err) {
+        console.error('Serial connection failed:', err);
+      }
+    }
+
+    async function disconnectSerial() {
+      setConnectionState(false);
+      if (portReader) {
+        try { await portReader.cancel(); } catch (err) {}
+        portReader = null;
+      }
+      if (serialPort) {
+        try { await serialPort.close(); } catch (err) {}
+        serialPort = null;
+      }
+    }
+
+    function skipTextLine(line) {
+      const trimmed = line.trim();
+      return /^[A-Za-z]/.test(trimmed);
+    }
+
+    async function startReadLoop() {
+      if (!serialPort || !serialPort.readable) return;
+      const decoder = new TextDecoderStream();
+      const readableStreamClosed = serialPort.readable.pipeTo(decoder.writable);
+      const reader = decoder.readable.getReader();
+      portReader = reader;
+      serialBuffer = '';
+
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (value) {
+            serialBuffer += value;
+            let index;
+            while ((index = serialBuffer.indexOf('\n')) >= 0) {
+              const line = serialBuffer.slice(0, index).trim();
+              serialBuffer = serialBuffer.slice(index + 1);
+              if (!line) continue;
+              if (skipTextLine(line)) continue;
+              try {
+                const data = JSON.parse(line);
+                if (Array.isArray(data.matrix) && data.matrix.length === 6) {
+                  latestSerialData = data;
+                }
+              } catch (err) {
+                console.warn('Skipped invalid JSON line:', line);
+              }
+            }
+          }
+        }
+      } catch (err) {
+        console.error('Read loop ended:', err);
+      } finally {
+        setConnectionState(false);
+      }
+    }
+
+    function updateFromSerial() {
+      if (!serialConnected || !latestSerialData || freezeFrame) return;
+      const data = latestSerialData;
+      if (!Array.isArray(data.matrix) || data.matrix.length !== 6) return;
+      for (let r = 0; r < matrixSize; r++) {
+        for (let c = 0; c < matrixSize; c++) {
+          const value = Number(data.matrix[r]?.[c] ?? 0);
+          currentMatrix[r][c] = clamp(Number.isFinite(value) ? value : 0, 0, 1023);
+        }
+      }
+      currentTimestamp = Number(data.timestamp) || Date.now();
+      latestSerialData = null;
+    }
+
+    function exportCSV() {
+      const lines = [];
+      lines.push('timestamp,' + currentTimestamp);
+      for (let r = 0; r < matrixSize; r++) {
+        lines.push(currentMatrix[r].join(','));
+      }
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `smart-skin-${currentTimestamp}.csv`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      URL.revokeObjectURL(url);
+    }
+
+    function resetDashboard() {
+      currentMatrix = Array.from({ length: matrixSize }, () => Array(matrixSize).fill(0));
+      currentTimestamp = 0;
+      historyPeak = [];
+      chartNeedsUpdate = true;
+      updateGrid();
+    }
+
+    connectBtn.addEventListener('click', () => connectSerial());
+    csvBtn.addEventListener('click', exportCSV);
+    resetBtn.addEventListener('click', resetDashboard);
+
+    window.addEventListener('resize', drawChart);
+    createGrid();
+    updateGrid();
+    drawChart();
+  </script>
+</body>
+</html>
